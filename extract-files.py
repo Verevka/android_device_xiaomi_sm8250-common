@@ -151,30 +151,24 @@ def dolby_client_fixup(file_path, obj_file_path):
 
 # Define blob fixups
 blob_fixups: blob_fixups_user_type = {
-    # WFD fixups
-    'system_ext/lib64/libwfdmmsrc_system.so': wfdmmsrc_system_fixup,
-    'system_ext/lib64/libwfdnative.so': wfdnative_fixup,
-    'system_ext/lib64/libwfdservice.so': wfdservice_fixup,
-    
-    # System component fixups
-    'vendor/etc/init/init.mi_thermald.rc': mi_thermald_rc_fixup,
-    'vendor/etc/seccomp_policy/atfwd@2.0.policy': atfwd_policy_fixup,
-    'vendor/lib64/libril-qc-hal-qmi.so': libril_fixup,
-    
-    # DRM fixups
-    'vendor/lib64/mediadrm/libwvdrmengine.so': wvdrm_fixup,
-    'vendor/lib64/libwvhidl.so': wvdrm_fixup,
-    
-    # Dolby fixups
-    'odm/etc/dolby/multimedia_dolby_dax_default.xml': dolby_dax_xml_fixup,
-    'odm/bin/hw/vendor.dolby_v3_6.hardware.dms360@2.0-service': dolby_service_fixup,
-    'vendor/lib/c2.dolby.avc.dec.so': dolby_codec_fixup,
-    'vendor/lib/c2.dolby.avc.sec.dec.so': dolby_codec_fixup,
-    'vendor/lib/c2.dolby.hevc.dec.so': dolby_codec_fixup,
-    'vendor/lib/c2.dolby.hevc.sec.dec.so': dolby_codec_fixup,
-    'vendor/bin/hw/dolbycodec2': dolby_bin_fixup,
-    'vendor/bin/hw/vendor.qti.media.c2@1.0-service': dolby_bin_fixup,
-    'vendor/lib/c2.dolby.client.so': dolby_client_fixup,
+    'system_ext/lib64/libwfdmmsrc_system.so': blob_fixup()
+        .add_needed('libgui_shim.so'),
+    'system_ext/lib64/libwfdnative.so': blob_fixup()
+        .add_needed('libbinder_shim.so')
+        .add_needed('libinput_shim.so'),
+    'system_ext/lib64/libwfdservice.so': blob_fixup()
+        .add_needed('libaudioclient_shim.so')
+        .replace_needed('android.media.audio.common.types-V2-cpp.so', 'android.media.audio.common.types-V4-cpp.so'),
+    'vendor/etc/init/init.mi_thermald.rc': blob_fixup()
+        .regex_replace('.*seclabel u:r:mi_thermald:s0\n', ''),
+    'vendor/etc/seccomp_policy/atfwd@2.0.policy': blob_fixup()
+        .add_line_if_missing('gettid: 1'),
+    'vendor/lib64/libril-qc-hal-qmi.so': blob_fixup()
+        .binary_regex_replace(b'ro.product.vendor.device', b'ro.vendor.radio.midevice'),
+    'vendor/lib64/libwvhidl.so': blob_fixup()
+        .add_needed('libcrypto_shim.so'),
+    'vendor/lib64/mediadrm/libwvdrmengine.so': blob_fixup()
+        .add_needed('libcrypto_shim.so'),
 }  # fmt: skip
 
 module = ExtractUtilsModule(
